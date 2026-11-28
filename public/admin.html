@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrowthEA Admin</title>
+<style>
+  :root { --bg:#0b0f17; --card:#131a26; --line:#1f2a3c; --text:#e6edf7; --muted:#7d8ba3; --accent:#7aa2ff; --ok:#3ddc97; --bad:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, sans-serif; background:var(--bg); color:var(--text); padding:32px; }
+  h1 { font-size:22px; margin:0 0 24px; font-weight:600; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:20px; }
+  input { background:#0b1220; border:1px solid var(--line); color:var(--text); padding:10px 12px; border-radius:8px; margin:4px 6px 4px 0; }
+  button { background:var(--accent); color:#06101f; border:0; padding:10px 16px; border-radius:8px; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:12px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  .tag { padding:3px 10px; border-radius:99px; font-size:12px; }
+  .yes { background:rgba(61,220,151,.15); color:var(--ok); }
+  .no  { background:rgba(255,107,107,.15); color:var(--bad); }
+</style>
+</head>
+<body>
+<h1>GrowthEA · Admin</h1>
+
+<div class="card">
+  <input id="key" type="password" placeholder="Admin key" size="30">
+  <button onclick="loadUsers()">Masuk</button>
+</div>
+
+<div class="card">
+  <strong>Tambah user</strong><br><br>
+  <input id="nid" placeholder="User ID (mis. 1001)">
+  <input id="nname" placeholder="Nama">
+  <input id="npass" type="password" placeholder="Password awal">
+  <button onclick="createUser()">Approve & buat</button>
+  <p id="msg" style="color:var(--muted)"></p>
+</div>
+
+<div class="card">
+  <table>
+    <thead><tr><th>ID</th><th>Nama</th><th>Status</th><th>Secret EA</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+
+<script>
+const api = '/api/admin';
+const hdr = () => ({ 'Content-Type': 'application/json', 'x-admin-key': document.getElementById('key').value });
+const msg = (t) => document.getElementById('msg').textContent = t;
+
+async function loadUsers() {
+  const r = await fetch(api, { headers: hdr() });
+  if (!r.ok) return alert('Admin key salah');
+  const { users } = await r.json();
+  document.getElementById('rows').innerHTML = users.map(u => `
+    <tr>
+      <td>${u.id}</td>
+      <td>${u.name || '-'}</td>
+      <td><span class="tag ${u.approved ? 'yes' : 'no'}">${u.approved ? 'APPROVED' : 'DICABUT'}</span></td>
+      <td><code>${u.secret || '-'}</code></td>
+      <td><button class="ghost" onclick="toggle('${u.id}', ${!u.approved})">${u.approved ? 'Cabut' : 'Approve'}</button></td>
+    </tr>`).join('');
+}
+
+async function createUser() {
+  const body = { action: 'create', userId: nid.value.trim(), name: nname.value.trim(), password: npass.value };
+  const r = await fetch(api, { method: 'POST', headers: hdr(), body: JSON.stringify(body) });
+  const j = await r.json();
+  msg(r.ok ? `User dibuat. Secret EA: ${j.secret}` : j.error);
+  loadUsers();
+}
+
+async function toggle(userId, approved) {
+  await fetch(api, { method: 'POST', headers: hdr(), body: JSON.stringify({ action: 'approve', userId, approved }) });
+  loadUsers();
+}
+</script>
+</body>
+</html>
