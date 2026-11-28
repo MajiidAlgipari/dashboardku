@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrowthEA Pro</title>
+<style>
+  :root {
+    --bg:#0a0d14; --panel:#111620; --panel2:#161c29; --line:#1e2736;
+    --text:#e8edf5; --muted:#7a869c; --accent:#c9a96e;
+    --up:#3ddc97; --down:#ff6b6b; --warn:#ffb020;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  .hidden { display:none !important; }
+
+  /* LOGIN */
+  #login { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .login-box { width:100%; max-width:380px; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:36px 32px; }
+  .brand { font-family:Georgia,serif; font-size:24px; letter-spacing:.3px; margin-bottom:6px; }
+  .brand span { color:var(--accent); }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:28px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:14px 0 6px; text-transform:uppercase; letter-spacing:.08em; }
+  input { width:100%; background:#0c1119; border:1px solid var(--line); color:var(--text); padding:12px 14px; border-radius:10px; font-size:15px; outline:none; }
+  input:focus { border-color:var(--accent); }
+  .btn { width:100%; margin-top:22px; background:var(--accent); color:#120d04; border:0; padding:13px; border-radius:10px; font-weight:600; font-size:15px; cursor:pointer; }
+  .err { color:var(--down); font-size:13px; margin-top:12px; min-height:18px; }
+
+  /* DASHBOARD */
+  header { display:flex; justify-content:space-between; align-items:center; padding:20px 32px; border-bottom:1px solid var(--line); }
+  .brand-sm { font-family:Georgia,serif; font-size:19px; }
+  .brand-sm span { color:var(--accent); }
+  .status { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin-left:14px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--up); }
+  .dot.off { background:var(--down); }
+  .right { display:flex; align-items:center; gap:14px; }
+  .user { color:var(--muted); font-size:13px; }
+  .ghost { background:transparent; color:var(--text); border:1px solid var(--line); padding:8px 14px; border-radius:8px; font-size:13px; cursor:pointer; }
+
+  main { padding:28px 32px; max-width:1280px; margin:0 auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; }
+  .k { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; }
+  .v { font-size:26px; font-weight:600; margin-top:10px; font-variant-numeric:tabular-nums; }
+  .s { font-size:12px; color:var(--muted); margin-top:6px; }
+  .up { color:var(--up); } .down { color:var(--down); } .warn { color:var(--warn); }
+
+  .section { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; margin-bottom:24px; }
+  .section h3 { margin:0 0 16px; font-size:15px; font-weight:600; }
+  .bar { height:6px; background:var(--panel2); border-radius:99px; margin:8px 0 18px; overflow:hidden; }
+  .bar > div { height:100%; background:var(--accent); border-radius:99px; transition:width .4s; }
+  .row { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); }
+
+  table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:12px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+  .pill { font-size:11px; padding:3px 9px; border-radius:99px; font-weight:600; }
+  .buy { background:rgba(61,220,151,.14); color:var(--up); }
+  .sell { background:rgba(255,107,107,.14); color:var(--down); }
+  .empty { color:var(--muted); text-align:center; padding:36px 0; font-size:14px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login">
+  <form class="login-box" onsubmit="doLogin(event)">
+    <div class="brand">GrowthEA <span>Pro</span></div>
+    <div class="sub">Masuk dengan ID dan password yang diberikan admin.</div>
+    <label>User ID</label>
+    <input id="uid" autocomplete="username" required>
+    <label>Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Masuk</button>
+    <div class="err" id="lerr"></div>
+  </form>
+</section>
+
+<!-- DASHBOARD -->
+<section id="app" class="hidden">
+  <header>
+    <div style="display:flex;align-items:center">
+      <div class="brand-sm">GrowthEA <span>Pro</span></div>
+      <div class="status"><span class="dot" id="dot"></span><span id="stxt">Menunggu EA</span></div>
+    </div>
+    <div class="right">
+      <span class="user" id="uname"></span>
+      <button class="ghost" onclick="logout()">Keluar</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <div class="card"><div class="k">Balance</div><div class="v" id="bal">–</div><div class="s" id="cur"></div></div>
+      <div class="card"><div class="k">Equity</div><div class="v" id="eq">–</div><div class="s" id="float">–</div></div>
+      <div class="card"><div class="k">Daily P/L</div><div class="v" id="dpl">–</div><div class="s" id="dplp">–</div></div>
+      <div class="card"><div class="k">Open Positions</div><div class="v" id="op">–</div><div class="s">Posisi aktif</div></div>
+      <div class="card"><div class="k">Drawdown</div><div class="v" id="dd">–</div><div class="s">Batas 15%</div></div>
+    </div>
+
+    <div class="section">
+      <h3>Target Harian</h3>
+      <div class="row"><span>Profit target</span><span id="tp-txt">–</span></div>
+      <div class="bar"><div id="tp-bar" style="width:0%;background:var(--up)"></div></div>
+      <div class="row"><span>Batas rugi harian</span><span id="ml-txt">–</span></div>
+      <div class="bar"><div id="ml-bar" style="width:0%;background:var(--down)"></div></div>
+      <div class="row"><span>Martingale step</span><span id="ms-txt">–</span></div>
+      <div class="bar"><div id="ms-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="section">
+      <h3>Posisi Terbuka</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Symbol</th><th>Tipe</th><th>Lot</th><th>Open</th><th>Current</th><th>SL</th><th>TP</th><th>P/L</th></tr></thead>
+          <tbody id="pos"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</section>
+
+<script>
+const DAILY_TARGET = 300, MAX_DAILY_LOSS = 500, MAX_DD = 15, POLL_MS = 10000;
+let timer = null;
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 2) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const sign = (n) => (n >= 0 ? '+' : '') + fmt(n);
+const cls = (n) => (n >= 0 ? 'up' : 'down');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function doLogin(e) {
+  e.preventDefault();
+  $('lerr').textContent = '';
+  const r = await fetch('/api/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: $('uid').value.trim(), password: $('pw').value })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('lerr').textContent = j.error || 'Login gagal'; return; }
+  localStorage.setItem('gea_token', j.token);
+  localStorage.setItem('gea_name', j.name || '');
+  $('pw').value = '';
+  showApp();
+}
+
+function showApp() {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('uname').textContent = localStorage.getItem('gea_name') || '';
+  refresh();
+  timer = setInterval(refresh, POLL_MS);
+}
+
+function logout() {
+  localStorage.removeItem('gea_token');
+  localStorage.removeItem('gea_name');
+  clearInterval(timer);
+  $('app').classList.add('hidden');
+  $('login').classList.remove('hidden');
+}
+
+async function refresh() {
+  const token = localStorage.getItem('gea_token');
+  if (!token) return logout();
+
+  const r = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } });
+  if (r.status === 401 || r.status === 403) return logout();
+  if (!r.ok) return;
+
+  const { snapshot } = await r.json();
+  render(snapshot);
+}
+
+function render(s) {
+  if (!s) {
+    $('dot').classList.add('off');
+    $('stxt').textContent = 'Menunggu data dari EA';
+    $('pos').innerHTML = '<tr><td colspan="8" class="empty">Belum ada data. Pastikan EA terpasang dan terhubung.</td></tr>';
+    return;
+  }
+
+  const online = Date.now() - (s.receivedAt || 0) < 60000;
+  $('dot').classList.toggle('off', !online);
+  $('stxt').textContent = online ? 'EA aktif' : 'EA offline (data lama)';
+
+  $('bal').textContent = fmt(s.balance);
+  $('cur').textContent = 'Akun ' + (s.account ?? '') + ' · ' + (s.currency || '');
+  $('eq').textContent = fmt(s.equity);
+  const float = s.equity - s.balance;
+  $('float').textContent = 'Floating ' + sign(float);
+  $('float').className = 's ' + cls(float);
+
+  $('dpl').textContent = sign(s.dailyPnL);
+  $('dpl').className = 'v ' + cls(s.dailyPnL);
+  const dplPct = s.balance ? (s.dailyPnL / s.balance * 100) : 0;
+  $('dplp').textContent = sign(dplPct) + '% hari ini';
+
+  $('op').textContent = (s.positions || []).length;
+
+  $('dd').textContent = fmt(s.drawdown) + '%';
+  $('dd').className = 'v ' + (s.drawdown >= MAX_DD * 0.7 ? 'warn' : '');
+
+  const profitPos = Math.max(0, s.dailyPnL);
+  const lossPos = Math.max(0, -s.dailyPnL);
+  $('tp-txt').textContent = '$' + fmt(profitPos, 0) + ' / $' + DAILY_TARGET;
+  $('tp-bar').style.width = Math.min(100, profitPos / DAILY_TARGET * 100) + '%';
+  $('ml-txt').textContent = '$' + fmt(lossPos, 0) + ' / $' + MAX_DAILY_LOSS;
+  $('ml-bar').style.width = Math.min(100, lossPos / MAX_DAILY_LOSS * 100) + '%';
+
+  const maxSteps = s.maxMartSteps || 1;
+  $('ms-txt').textContent = (s.martStep || 0) + ' / ' + maxSteps;
+  $('ms-bar').style.width = Math.min(100, (s.martStep || 0) / maxSteps * 100) + '%';
+
+  const rows = (s.positions || []).map(p => `
+    <tr>
+      <td>${esc(p.symbol)}</td>
+      <td><span class="pill ${p.type === 'BUY' ? 'buy' : 'sell'}">${esc(p.type)}</span></td>
+      <td>${fmt(p.lot)}</td>
+      <td>${fmt(p.open, 2)}</td>
+      <td>${fmt(p.current, 2)}</td>
+      <td>${p.sl ? fmt(p.sl, 2) : '–'}</td>
+      <td>${p.tp ? fmt(p.tp, 2) : '–'}</td>
+      <td class="${cls(p.profit)}">${sign(p.profit)}</td>
+    </tr>`).join('');
+  $('pos').innerHTML = rows || '<tr><td colspan="8" class="empty">Tidak ada posisi terbuka</td></tr>';
+}
+
+if (localStorage.getItem('gea_token')) showApp();
+</script>
+</body>
+</html>
